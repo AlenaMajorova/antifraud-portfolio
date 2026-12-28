@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antifraud · Проверка API</title>
+<style>
+:root {color-scheme: light; --ink:#16242b; --muted:#596b74; --accent:#086e62; --line:#d9e1e3; --bg:#f3f6f8}
+* {box-sizing:border-box}
+body {margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui,sans-serif}
+main {max-width:1100px; margin:0 auto; padding:44px 24px}
+header {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:26px}
+h1 {font-size:30px; line-height:1.2; margin:0 0 5px; letter-spacing:-.7px}
+p {margin:0;color:var(--muted)}
+a {color:var(--accent); text-decoration:none; font-weight:600}
+a:hover {text-decoration:underline}
+nav {display:flex; gap:18px; flex-wrap:wrap}
+.status {display:flex; gap:18px; flex-wrap:wrap; align-items:center; padding:16px 20px; background:white; border:1px solid var(--line); border-radius:12px; margin-bottom:18px}
+.dot {width:9px;height:9px;background:#a2aab1;border-radius:50%;display:inline-block;margin-right:7px}
+.dot.ready {background:var(--accent)}
+.dot.error {background:#b23737}
+section {display:grid; grid-template-columns:1fr 1fr; gap:18px}
+article {background:white;border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+h2 {margin:0 0 14px;font-size:18px}
+label {display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+textarea, pre {width:100%;height:340px;border:1px solid var(--line);border-radius:8px;background:#f8fafb;color:var(--ink);padding:14px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:auto;margin:0;white-space:pre}
+textarea {resize:vertical}
+.controls {display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button {font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:white;cursor:pointer;color:var(--ink)}
+button.primary {background:var(--accent);color:white;border-color:var(--accent)}
+button:disabled {opacity:.5;cursor:not-allowed}
+#feedback {min-height:24px;margin-top:10px;font-size:13px}
+#score {color:var(--accent);font-weight:650;font-size:24px;line-height:1.2;margin:0 0 12px;overflow-wrap:anywhere}
+small {color:var(--muted)}
+button:focus-visible,a:focus-visible,textarea:focus-visible {outline:3px solid #63b4aa;outline-offset:2px}
+@media(max-width:720px){section{grid-template-columns:1fr}main{padding:25px 14px}textarea,pre{height:260px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>Antifraud inference API</h1><p>Локальная проверка зарегистрированной модели</p></div>
+<nav><a href="/docs">Swagger UI</a><a href="/schema" target="_blank" rel="noopener">Схема</a><a href="/openapi.json" target="_blank" rel="noopener">OpenAPI</a></nav>
+</header>
+<div class="status" role="status"><strong><span id="dot" class="dot"></span><span id="status">Загрузка модели…</span></strong><span id="model"></span><span id="features"></span></div>
+<section>
+<article>
+<h2>Запрос · POST /predict</h2>
+<label for="request">Синтетический пример с полным набором признаков</label>
+<textarea id="request" spellcheck="false" disabled></textarea>
+<div class="controls"><button id="predict" class="primary" disabled>Получить оценки</button><button id="reset" disabled>Восстановить пример</button></div>
+<p id="feedback" role="status"></p>
+</article>
+<article>
+<h2>Ответ API</h2>
+<div id="score" aria-live="polite"></div>
+<pre id="response" aria-live="polite">Отправьте запрос, чтобы увидеть результат.</pre>
+<small>Risk score — оценка риска, а не решение о блокировке и не гарантированно калиброванная вероятность.</small>
+</article>
+</section>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+let example;
+let ready = false;
+function format(value){ return JSON.stringify(value,null,2); }
+function setStatus(message,kind){el('status').textContent=message;el('dot').className='dot '+kind;}
+async function getJSON(path){
+  const response=await fetch(path);
+  if(!response.ok) throw new Error('HTTP '+response.status);
+  return response.json();
+}
+async function initialize(){
+  try {
+    const model=await getJSON('/ready');
+    const schema=await getJSON('/schema');
+    example=schema.example_request;
+    el('request').value=format(example);
+    el('model').textContent=model.model_name+' · v'+model.model_version;
+    el('features').textContent=model.feature_count+' признака';
+    setStatus('Готово','ready');
+    ready=true;
+    el('request').disabled=el('predict').disabled=el('reset').disabled=false;
+  } catch(error){setStatus('Модель недоступна','error');el('feedback').textContent=error.message;}
+}
+el('reset').addEventListener('click',()=>{el('request').value=format(example);el('feedback').textContent='Синтетический пример восстановлен.';});
+el('predict').addEventListener('click',async()=>{
+  if(!ready)return;
+  let payload;
+  try {payload=JSON.parse(el('request').value);}
+  catch {el('feedback').textContent='Исправьте синтаксис JSON.';return;}
+  el('predict').disabled=true;
+  el('feedback').textContent='Вычисляем оценки…';
+  el('score').textContent='';
+  try {
+    const response=await fetch('/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const result=await response.json();
+    el('response').textContent=format(result);
+    el('feedback').textContent='HTTP '+response.status+(response.ok?' · запрос выполнен':' · проверьте запрос');
+    if(response.ok && result.predictions.length===1)el('score').textContent='Risk score: '+result.predictions[0].risk_score.toFixed(6);
+  } catch(error){el('feedback').textContent='Ошибка подключения: '+error.message;}
+  finally{el('predict').disabled=false;}
+});
+initialize();
+</script>
+</body>
+</html>

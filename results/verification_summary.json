@@ -1,0 +1,90 @@
+{
+  "candidate": "LightGBM + CatBoost (seed 42, repeat series)",
+  "seed": 42,
+  "weights": {
+    "lightgbm_weight": 0.5,
+    "catboost_weight": 0.5
+  },
+  "tolerance": 2e-05,
+  "test_previously_inspected": true,
+  "splits": {
+    "val": {
+      "n": 88581,
+      "metrics": {
+        "average_precision": 0.6706700564239703,
+        "roc_auc": 0.9372162917347435,
+        "log_loss": 0.07336063425493211,
+        "review_count": 885,
+        "fraud_detected": 847,
+        "false_positives": 38,
+        "precision_at_1pct": 0.9570621468926553,
+        "recall_at_1pct": 0.2784352399737015
+      },
+      "max_abs_error": {
+        "lightgbm": 0.0,
+        "catboost": 0.0,
+        "ensemble": 0.0
+      },
+      "identical_review_queue": true
+    },
+    "test": {
+      "n": 88581,
+      "metrics": {
+        "average_precision": 0.5640900292724341,
+        "roc_auc": 0.8977410757406605,
+        "log_loss": 0.09029100312747061,
+        "review_count": 885,
+        "fraud_detected": 806,
+        "false_positives": 79,
+        "precision_at_1pct": 0.9107344632768362,
+        "recall_at_1pct": 0.26143366850470323
+      },
+      "max_abs_error": {
+        "lightgbm": 0.0,
+        "catboost": 0.0,
+        "ensemble": 0.0
+      },
+      "identical_review_queue": true
+    }
+  },
+  "integration": {
+    "local_http": {
+      "transport": "http",
+      "model_name": "antifraud_boosters",
+      "model_version": "1",
+      "feature_count": 432,
+      "historical_test_rows": 32,
+      "max_abs_error": 0.0,
+      "tolerance": 2e-05,
+      "synthetic_example_passed": true,
+      "all_null_example_passed": true,
+      "api_health": "ok"
+    },
+    "standalone_docker": {
+      "transport": "http",
+      "model_name": "antifraud_boosters",
+      "model_version": "1",
+      "model_source": "bundle",
+      "feature_count": 432,
+      "historical_test_rows": 32,
+      "max_abs_error": 0.0,
+      "tolerance": 2e-05,
+      "synthetic_example_passed": true,
+      "all_null_example_passed": true,
+      "api_health": "ok"
+    },
+    "docker_compose": {
+      "transport": "http",
+      "model_name": "antifraud_boosters",
+      "model_version": "1",
+      "model_source": "registry",
+      "feature_count": 432,
+      "historical_test_rows": 32,
+      "max_abs_error": 0.0,
+      "tolerance": 2e-05,
+      "synthetic_example_passed": true,
+      "all_null_example_passed": true,
+      "api_health": "ok"
+    }
+  }
+}

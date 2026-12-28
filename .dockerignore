@@ -1,0 +1,12 @@
+# Allow only exactly what the serving image needs. No notebooks, datasets,
+# raw predictions, MLflow SQLite database, training environment or secrets.
+**
+!Dockerfile
+!requirements-api.txt
+!src/
+!src/api.py
+!src/model_bundle.py
+!src/demo.html
+!deployment/
+!deployment/bundle/
+!deployment/bundle/**

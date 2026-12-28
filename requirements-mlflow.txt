@@ -1,0 +1,2 @@
+# Separate local environment (Python 3.11); does not change the training environment.
+mlflow==3.16.1
